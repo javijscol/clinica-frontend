@@ -1,118 +1,67 @@
 import { useState } from 'react';
-import { Building2, MapPin, Phone, PlusCircle } from 'lucide-react';
+import { Building2 } from 'lucide-react';
 import { createCenter } from '../services/centerService';
 import { showSuccess, showError } from '../utils/alertUtils';
 
 export default function CentersPage({ centers, onCenterCreated }) {
-  const [form, setForm] = useState({ name: '', address: '', phone: '' });
+  const [name, setName] = useState('');
+  const [address, setAddress] = useState('');
+  const [phone, setPhone] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const handleSubmit = async (e) => {
+  async function handleSubmit(e) {
     e.preventDefault();
     setLoading(true);
     try {
-      await createCenter(form);
-      await showSuccess('Centro creado', `Se ha añadido "${form.name}" correctamente`);
-      setForm({ name: '', address: '', phone: '' });
+      await createCenter({ name, address, phone });
+      await showSuccess('Centro añadido');
+      setName('');
+      setAddress('');
+      setPhone('');
       onCenterCreated();
     } catch (err) {
-      showError('No se pudo crear el centro', err.message);
+      showError('Error al crear centro', err.message);
     } finally {
       setLoading(false);
     }
-  };
+  }
 
   return (
     <div className="grid-2">
-      {/* Formulario de creación (POST /centers) */}
       <div className="card">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1rem' }}>
-          <PlusCircle size={22} color="#0284c7" />
-          <h3>Registrar Nuevo Centro</h3>
-        </div>
-        <p style={{ color: 'var(--muted)', fontSize: '0.88rem', marginBottom: '1rem' }}>
-          Añade una clínica a la red sanitaria mediante <code>POST /centers</code>.
-        </p>
-
+        <h3>Nuevo centro</h3>
         <form onSubmit={handleSubmit}>
           <div className="form-group">
-            <label>Nombre del centro *</label>
-            <input
-              type="text"
-              required
-              placeholder="Ej. Centro Médico Madrid Centro"
-              value={form.name}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
-            />
+            <label>Nombre *</label>
+            <input type="text" required value={name} onChange={(e) => setName(e.target.value)} />
           </div>
 
           <div className="form-group">
             <label>Dirección *</label>
-            <input
-              type="text"
-              required
-              placeholder="Ej. Calle Gran Vía, 1, Madrid"
-              value={form.address}
-              onChange={(e) => setForm({ ...form, address: e.target.value })}
-            />
+            <input type="text" required value={address} onChange={(e) => setAddress(e.target.value)} />
           </div>
 
           <div className="form-group">
-            <label>Teléfono (opcional)</label>
-            <input
-              type="tel"
-              placeholder="Ej. 910000000"
-              value={form.phone}
-              onChange={(e) => setForm({ ...form, phone: e.target.value })}
-            />
+            <label>Teléfono</label>
+            <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
           </div>
 
-          <button type="submit" className="btn btn-primary" style={{ width: '100%' }} disabled={loading}>
-            <Building2 size={18} />
-            {loading ? 'Guardando...' : 'Guardar centro médico'}
+          <button type="submit" className="btn btn-primary btn-full" disabled={loading}>
+            <Building2 size={16} />
+            {loading ? 'Guardando...' : 'Añadir centro'}
           </button>
         </form>
       </div>
 
-      {/* Listado de centros (GET /centers) */}
       <div className="card">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-          <h3>Centros Disponibles</h3>
-          <span className="badge badge-blue">GET /centers ({centers.length})</span>
-        </div>
-
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-          {centers.length === 0 ? (
-            <p style={{ color: 'var(--muted)' }}>No hay centros registrados todavía.</p>
-          ) : (
-            centers.map((center) => (
-              <div
-                key={center.name}
-                style={{
-                  padding: '1rem',
-                  border: '1px solid var(--border)',
-                  borderRadius: '10px',
-                  background: '#f8fafc',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 700, marginBottom: '0.35rem' }}>
-                  <Building2 size={18} color="#0284c7" />
-                  <span>{center.name}</span>
-                </div>
-                <p style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.88rem', color: 'var(--muted)' }}>
-                  <MapPin size={15} />
-                  {center.address}
-                </p>
-                {center.phone && (
-                  <p style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.88rem', color: 'var(--muted)', marginTop: '0.25rem' }}>
-                    <Phone size={15} />
-                    {center.phone}
-                  </p>
-                )}
-              </div>
-            ))
-          )}
-        </div>
+        <h3>Listado de centros ({centers.length})</h3>
+        {centers.map((c) => (
+          <div key={c.name} className="center-item">
+            <strong>{c.name}</strong>
+            <p style={{ fontSize: '13px', color: '#555', marginTop: '4px' }}>{c.address}</p>
+            {c.phone && <p style={{ fontSize: '13px', color: '#555' }}>Tel: {c.phone}</p>}
+          </div>
+        ))}
       </div>
     </div>
   );

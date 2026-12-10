@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Activity, LogIn, UserPlus } from 'lucide-react';
+import { LogIn, UserPlus } from 'lucide-react';
 import { loginUser, registerUser } from '../services/authService';
 import { formatDateToApi } from '../utils/dateUtils';
 import { showSuccess, showError } from '../utils/alertUtils';
@@ -8,77 +8,64 @@ export default function AuthPage({ onLoginSuccess }) {
   const [isRegister, setIsRegister] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  const [loginForm, setLoginForm] = useState({ username: '', password: '' });
-  const [registerForm, setRegisterForm] = useState({
-    username: '',
-    password: '',
-    name: '',
-    lastname: '',
-    email: '',
-    phone: '',
-    date: '',
-  });
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [name, setName] = useState('');
+  const [lastname, setLastname] = useState('');
+  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
+  const [date, setDate] = useState('');
 
-  const handleLoginSubmit = async (e) => {
+  async function handleLogin(e) {
     e.preventDefault();
     setLoading(true);
     try {
-      await loginUser(loginForm.username, loginForm.password);
-      await showSuccess('¡Bienvenido!', 'Sesión iniciada correctamente');
+      await loginUser(username, password);
+      await showSuccess('Sesión iniciada');
       onLoginSuccess();
     } catch (err) {
-      showError('Error al iniciar sesión', err.message);
+      showError('Error de acceso', err.message);
     } finally {
       setLoading(false);
     }
-  };
+  }
 
-  const handleRegisterSubmit = async (e) => {
+  async function handleRegister(e) {
     e.preventDefault();
     setLoading(true);
     try {
-      const payload = {
-        ...registerForm,
-        date: formatDateToApi(registerForm.date),
-      };
-      await registerUser(payload);
-      await showSuccess('Usuario registrado', 'Ahora puedes iniciar sesión con tu cuenta');
-      setLoginForm({ username: registerForm.username, password: registerForm.password });
+      await registerUser({
+        username,
+        password,
+        name,
+        lastname,
+        email,
+        phone,
+        date: formatDateToApi(date),
+      });
+      await showSuccess('Cuenta creada', 'Ya puedes entrar con tu usuario');
       setIsRegister(false);
     } catch (err) {
-      showError('Error en el registro', err.message);
+      showError('Error al registrar', err.message);
     } finally {
       setLoading(false);
     }
-  };
-
-  const fillAdminDemo = () => {
-    setLoginForm({ username: 'admin', password: 'admin123' });
-  };
+  }
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
-      <div className="card" style={{ width: '100%', maxWidth: '460px' }}>
-        <div style={{ textAlign: 'center', marginBottom: '1.5rem' }}>
-          <div style={{ display: 'inline-flex', padding: '0.75rem', borderRadius: '50%', background: '#e0f2fe', marginBottom: '0.5rem' }}>
-            <Activity size={32} color="#0284c7" />
-          </div>
-          <h2>Clínica Salud DAW</h2>
-          <p style={{ color: 'var(--muted)', fontSize: '0.9rem' }}>
-            {isRegister ? 'Crea una cuenta de paciente (POST /register)' : 'Accede al portal de citas (POST /login)'}
-          </p>
-        </div>
+    <div className="auth-wrapper">
+      <div className="card auth-box">
+        <h3>{isRegister ? 'Registro de usuario' : 'Iniciar sesión'}</h3>
 
         {!isRegister ? (
-          <form onSubmit={handleLoginSubmit}>
+          <form onSubmit={handleLogin}>
             <div className="form-group">
               <label>Usuario</label>
               <input
                 type="text"
                 required
-                placeholder="Ej. admin"
-                value={loginForm.username}
-                onChange={(e) => setLoginForm({ ...loginForm, username: e.target.value })}
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
               />
             </div>
 
@@ -87,110 +74,67 @@ export default function AuthPage({ onLoginSuccess }) {
               <input
                 type="password"
                 required
-                placeholder="••••••••"
-                value={loginForm.password}
-                onChange={(e) => setLoginForm({ ...loginForm, password: e.target.value })}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
               />
             </div>
 
-            <button type="submit" className="btn btn-primary" style={{ width: '100%' }} disabled={loading}>
-              <LogIn size={18} />
-              {loading ? 'Conectando...' : 'Iniciar sesión'}
-            </button>
-
-            <button
-              type="button"
-              onClick={fillAdminDemo}
-              className="btn btn-outline"
-              style={{ width: '100%', marginTop: '0.6rem', fontSize: '0.85rem' }}
-            >
-              Rellenar credenciales Admin por defecto
+            <button type="submit" className="btn btn-primary btn-full" disabled={loading}>
+              <LogIn size={16} />
+              {loading ? 'Entrando...' : 'Entrar'}
             </button>
           </form>
         ) : (
-          <form onSubmit={handleRegisterSubmit}>
-            <div className="grid-2" style={{ gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
-              <div className="form-group">
-                <label>Usuario *</label>
-                <input
-                  type="text"
-                  required
-                  value={registerForm.username}
-                  onChange={(e) => setRegisterForm({ ...registerForm, username: e.target.value })}
-                />
-              </div>
-              <div className="form-group">
-                <label>Contraseña *</label>
-                <input
-                  type="password"
-                  required
-                  value={registerForm.password}
-                  onChange={(e) => setRegisterForm({ ...registerForm, password: e.target.value })}
-                />
-              </div>
-            </div>
-
-            <div className="grid-2" style={{ gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
-              <div className="form-group">
-                <label>Nombre</label>
-                <input
-                  type="text"
-                  value={registerForm.name}
-                  onChange={(e) => setRegisterForm({ ...registerForm, name: e.target.value })}
-                />
-              </div>
-              <div className="form-group">
-                <label>Apellidos</label>
-                <input
-                  type="text"
-                  value={registerForm.lastname}
-                  onChange={(e) => setRegisterForm({ ...registerForm, lastname: e.target.value })}
-                />
-              </div>
+          <form onSubmit={handleRegister}>
+            <div className="form-group">
+              <label>Usuario *</label>
+              <input type="text" required value={username} onChange={(e) => setUsername(e.target.value)} />
             </div>
 
             <div className="form-group">
-              <label>Correo electrónico</label>
-              <input
-                type="email"
-                value={registerForm.email}
-                onChange={(e) => setRegisterForm({ ...registerForm, email: e.target.value })}
-              />
+              <label>Contraseña *</label>
+              <input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} />
             </div>
 
-            <div className="grid-2" style={{ gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
-              <div className="form-group">
-                <label>Teléfono</label>
-                <input
-                  type="tel"
-                  value={registerForm.phone}
-                  onChange={(e) => setRegisterForm({ ...registerForm, phone: e.target.value })}
-                />
-              </div>
-              <div className="form-group">
-                <label>Fecha nacimiento</label>
-                <input
-                  type="date"
-                  value={registerForm.date}
-                  onChange={(e) => setRegisterForm({ ...registerForm, date: e.target.value })}
-                />
-              </div>
+            <div className="form-group">
+              <label>Nombre</label>
+              <input type="text" value={name} onChange={(e) => setName(e.target.value)} />
             </div>
 
-            <button type="submit" className="btn btn-primary" style={{ width: '100%' }} disabled={loading}>
-              <UserPlus size={18} />
-              {loading ? 'Registrando...' : 'Completar registro'}
+            <div className="form-group">
+              <label>Apellidos</label>
+              <input type="text" value={lastname} onChange={(e) => setLastname(e.target.value)} />
+            </div>
+
+            <div className="form-group">
+              <label>Email</label>
+              <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+            </div>
+
+            <div className="form-group">
+              <label>Teléfono</label>
+              <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
+            </div>
+
+            <div className="form-group">
+              <label>Fecha de nacimiento</label>
+              <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+            </div>
+
+            <button type="submit" className="btn btn-primary btn-full" disabled={loading}>
+              <UserPlus size={16} />
+              {loading ? 'Guardando...' : 'Crear cuenta'}
             </button>
           </form>
         )}
 
-        <div style={{ marginTop: '1.25rem', textAlign: 'center', borderTop: '1px solid var(--border)', paddingTop: '1rem' }}>
+        <div style={{ marginTop: '14px', textAlign: 'center' }}>
           <button
             type="button"
+            className="btn btn-outline btn-full"
             onClick={() => setIsRegister(!isRegister)}
-            style={{ background: 'none', border: 'none', color: 'var(--primary)', fontWeight: 600, cursor: 'pointer' }}
           >
-            {isRegister ? '¿Ya tienes cuenta? Inicia sesión' : '¿No tienes cuenta? Regístrate aquí'}
+            {isRegister ? 'Volver al login' : 'Crear una cuenta nueva'}
           </button>
         </div>
       </div>
